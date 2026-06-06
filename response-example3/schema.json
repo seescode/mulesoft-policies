@@ -1,0 +1,146 @@
+{
+  "$schema": "https://json-schema.org/draft/2019-09/schema",
+  "$id": "custom-response-policy3",
+  "title": "Custom Response Policy 3",
+  "description": "Modifies the payload and/or the status code when some condition is met.",
+  "type": "object",
+  "properties": {
+    "evaluateInRequest": {
+      "title": "Evaluate in the request",
+      "description": "If the condition should be evaluated in the request.",
+      "type": "boolean",
+      "default": false
+    },
+    "requestCondition": {
+      "title": "Request Condition",
+      "description": "DataWeave expression evaluated to determine if the request should be modified. Shown only when evaluateInRequest is true.",
+      "type": "string",
+      "format": "dataweaveExpression"
+    },
+    "evaluateInResponse": {
+      "title": "Evaluate in the response",
+      "description": "If the condition should be evaluated in the response.",
+      "type": "boolean",
+      "default": false
+    },
+    "responseCondition": {
+      "title": "Response Condition",
+      "description": "DataWeave expression evaluated to determine if the response should be modified. Shown only when evaluateInResponse is true.",
+      "type": "string",
+      "format": "dataweaveExpression"
+    },
+    "mergeBothConditions": {
+      "title": "Merge both conditions",
+      "description": "Require both request and response conditions to be met (AND logic). When unchecked, either condition triggers the modification (OR logic).",
+      "type": "boolean",
+      "default": false
+    },
+    "statusCode": {
+      "title": "Status Code",
+      "description": "HTTP status code to return when the condition is met.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 999
+    },
+    "payload": {
+      "title": "Payload",
+      "description": "Expression that sets the response body when the condition is met.",
+      "type": "string",
+      "format": "dataweaveExpression"
+    },
+    "customHeader": {
+      "title": "Custom Header Name",
+      "description": "Name of an HTTP header to inject into the response.",
+      "type": "string",
+      "default": "X-Policy-Applied"
+    },
+    "apiSecret": {
+      "title": "API Secret",
+      "description": "A secret token passed as a header value. Masked in the UI and encrypted at rest.",
+      "type": "string",
+      "@context": {
+        "@characteristics": [
+          "security:sensitive"
+        ]
+      }
+    },
+    "maxRetries": {
+      "title": "Max Retries",
+      "description": "Number of times the policy will retry the downstream call before giving up.",
+      "type": "integer",
+      "default": 3
+    },
+    "logLevel": {
+      "title": "Log Level",
+      "description": "Controls how verbosely this policy logs to the Mule runtime log.",
+      "type": "string",
+      "default": "INFO",
+      "enum": ["TRACE", "DEBUG", "INFO", "WARN", "ERROR"]
+    },
+    "conditionMode": {
+      "title": "Condition Mode",
+      "description": "Determines whether the policy applies to all requests or only matched ones.",
+      "type": "string",
+      "default": "ALL",
+      "enum": ["ALL", "CONDITIONAL"]
+    },
+    "allowedMethods": {
+      "title": "Allowed HTTP Methods",
+      "description": "HTTP methods this policy will intercept (e.g. GET, POST, PUT). Accepts multiple values.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "@context": {
+        "@characteristics": [
+          "config:commaSeparatedValues"
+        ]
+      }
+    },
+    "additionalConditions": {
+      "title": "Additional Conditions",
+      "description": "Extra DataWeave expressions ANDed with the main condition. Accepts multiple values.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "format": "dataweaveExpression"
+      },
+      "@context": {
+        "@characteristics": [
+          "config:commaSeparatedValues"
+        ]
+      }
+    },
+    "conditionTimeoutMs": {
+      "title": "Condition Timeout (ms)",
+      "description": "Milliseconds to wait for the condition expression before timing out. Only relevant when Condition Mode is CONDITIONAL.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 30000,
+      "default": 5000
+    },
+    "fallbackPayload": {
+      "title": "Fallback Payload",
+      "description": "Static JSON string returned when the condition times out. Only relevant when Condition Mode is CONDITIONAL.",
+      "type": "string"
+    }
+  },
+  "required": [
+    "conditionMode"
+  ],
+  "if": {
+    "properties": {
+      "conditionMode": { "const": "CONDITIONAL" }
+    },
+    "required": ["conditionMode"]
+  },
+  "then": {
+    "required": ["conditionTimeoutMs"]
+  },
+  "unevaluatedProperties": false,
+  "@context": {
+    "@vocab": "anypoint://vocabulary/policy.yaml#",
+    "security": "anypoint://vocabulary/policy.yaml#",
+    "config": "anypoint://vocabulary/policy.yaml#"
+  }
+}

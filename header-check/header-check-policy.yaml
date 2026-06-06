@@ -1,0 +1,29 @@
+id: header-check-policy
+name: Header Check Policy
+description: >
+  Validates the header common-name.
+category: Security
+type: custom
+resourceLevelSupported: true
+encryptionSupported: false
+standalone: true
+requiredCharacteristics: []
+providedCharacteristics: []
+configuration:
+
+  # --- expression + allowMultiple: the CN whitelist ---
+  # Each entry is a DataWeave expression. For a plain CN string enter it as a quoted
+  # literal, e.g.  "partner1.example.com"
+  # You can also use DataWeave to pull from a property file:
+  #   p('allowed.cn.partner1')
+  - propertyName: allowedCommonNames
+    name: Allowed Common Names
+    description: >
+      Whitelist of permitted client certificate Common Names. Each entry is a DataWeave
+      expression — wrap plain strings in quotes (e.g. "partner.example.com"). The policy
+      rejects any request whose certificate CN is not in this list.
+    type: expression
+    optional: false
+    sensitive: false
+    allowMultiple: true
+

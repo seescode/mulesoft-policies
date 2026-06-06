@@ -1,0 +1,174 @@
+id: custom-response-policy2
+name: Custom Response Policy2
+description: Modifies the payload and/or the status code when some condition is met.
+category: Custom
+type: custom
+resourceLevelSupported: true
+encryptionSupported: false
+standalone: true
+requiredCharacteristics: []
+providedCharacteristics: []
+configuration:
+
+  # --- boolean: simple true/false checkbox ---
+  - propertyName: evaluateInRequest
+    name: Evaluate in the request plz
+    description: If the condition should be evaluated in the request.
+    type: boolean
+    optional: true
+    defaultValue: false
+
+  # --- expression: DataWeave expression input, shown only when evaluateInRequest is true ---
+  - propertyName: requestCondition
+    name: Request Condition
+    description: DataWeave expression evaluated to determine if the request should be modified.
+    type: expression
+    optional: true
+    sensitive: false
+    allowMultiple: false
+    dependsOnKey: evaluateInRequest
+    dependsOnValue: true
+
+  # --- boolean ---
+  - propertyName: evaluateInResponse
+    name: Evaluate in the response
+    description: If the condition should be evaluated in the response.
+    type: boolean
+    optional: true
+    defaultValue: false
+
+  # --- expression: shown only when evaluateInResponse is true ---
+  - propertyName: responseCondition
+    name: Response Condition
+    description: DataWeave expression evaluated to determine if the response should be modified.
+    type: expression
+    optional: true
+    sensitive: false
+    allowMultiple: false
+    dependsOnKey: evaluateInResponse
+    dependsOnValue: true
+
+  # --- boolean ---
+  - propertyName: mergeBothConditions
+    name: Merge both conditions
+    description: Require both request and response conditions to be met (AND logic). When unchecked, either condition triggers the modification (OR logic).
+    type: boolean
+    optional: true
+    defaultValue: false
+
+  # --- int: numeric input with min/max bounds ---
+  - propertyName: statusCode
+    name: Status Code
+    type: int
+    minimumValue: 0
+    maximumValue: 999
+    description: HTTP status code to return when the condition is met.
+    optional: true
+    sensitive: false
+    allowMultiple: false
+
+  # --- expression ---
+  - propertyName: payload
+    name: Payload
+    type: expression
+    description: Expression that sets the response body when the condition is met.
+    optional: true
+    sensitive: false
+    allowMultiple: false
+
+  # --- string: plain text input ---
+  - propertyName: customHeader
+    name: Custom Header Name
+    description: Name of an HTTP header to inject into the response.
+    type: string
+    optional: true
+    sensitive: false
+    defaultValue: X-Policy-Applied
+
+  # --- string with sensitive: true — value is masked in the UI ---
+  - propertyName: apiSecret
+    name: API Secret
+    description: A secret token passed as a header value. Marked sensitive so it is masked in the UI and encrypted at rest.
+    type: string
+    optional: true
+    sensitive: true
+
+  # --- int without bounds ---
+  - propertyName: maxRetries
+    name: Max Retries
+    description: Number of times the policy will retry the downstream call before giving up.
+    type: int
+    optional: true
+    defaultValue: 3
+
+  # --- select: dropdown with a fixed list of options ---
+  - propertyName: logLevel
+    name: Log Level
+    description: Controls how verbosely this policy logs to the Mule runtime log.
+    type: string
+    optional: true
+    defaultValue: INFO
+    options:
+      - name: Trace
+        value: TRACE
+      - name: Debug
+        value: DEBUG
+      - name: Info
+        value: INFO
+      - name: Warn
+        value: WARN
+      - name: Error
+        value: ERROR
+
+  # --- radio: same options structure as select but rendered as radio buttons ---
+  - propertyName: conditionMode
+    name: Condition Mode
+    description: Determines whether the policy applies to all requests or only matched ones.
+    type: radio
+    optional: false
+    defaultValue: ALL
+    options:
+      - name: Apply to all requests
+        value: ALL
+      - name: Apply only when condition is met
+        value: CONDITIONAL
+
+  # --- string with allowMultiple: true — renders as a tag/chip list ---
+  - propertyName: allowedMethods
+    name: Allowed HTTP Methods
+    description: HTTP methods this policy will intercept. Add multiple values such as GET, POST, PUT.
+    type: string
+    optional: true
+    sensitive: false
+    allowMultiple: true
+
+  # --- expression with allowMultiple: true — multiple DataWeave expressions ---
+  - propertyName: additionalConditions
+    name: Additional Conditions
+    description: Extra DataWeave expressions that are ANDed with the main condition. Useful for layered filtering.
+    type: expression
+    optional: true
+    sensitive: false
+    allowMultiple: true
+
+  # --- int shown conditionally (only when conditionMode equals CONDITIONAL) ---
+  - propertyName: conditionTimeoutMs
+    name: Condition Timeout (ms)
+    description: How long in milliseconds to wait for the condition expression to evaluate before timing out.
+    type: int
+    minimumValue: 0
+    maximumValue: 30000
+    optional: true
+    defaultValue: 5000
+    dependsOnKey: conditionMode
+    dependsOnValue: CONDITIONAL
+
+  # --- string shown conditionally ---
+  - propertyName: fallbackPayload
+    name: Fallback Payload
+    description: Static JSON string returned when the condition times out. Only relevant when Condition Mode is CONDITIONAL.
+    type: string
+    optional: true
+    sensitive: false
+    dependsOnKey: conditionMode
+    dependsOnValue: CONDITIONAL

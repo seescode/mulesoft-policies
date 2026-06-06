@@ -1,0 +1,78 @@
+id: mtls-cn-validation-policy
+name: mTLS CN Validation Policy
+description: >
+  Validates that the client certificate Common Name (CN) is in a configurable whitelist.
+  Intended for use with mTLS where TLS terminates at the CloudHub 2.0 Private Space load
+  balancer and the certificate Subject DN is forwarded to the Mule app as an HTTP header.
+  Returns 403 if the CN is absent or not on the whitelist.
+category: Security
+type: custom
+resourceLevelSupported: true
+encryptionSupported: false
+standalone: true
+requiredCharacteristics: []
+providedCharacteristics: []
+configuration:
+
+  # --- expression + allowMultiple: the CN whitelist ---
+  # Each entry is a DataWeave expression. For a plain CN string enter it as a quoted
+  # literal, e.g.  "partner1.example.com"
+  # You can also use DataWeave to pull from a property file:
+  #   p('allowed.cn.partner1')
+  - propertyName: allowedCommonNames
+    name: Allowed Common Names
+    description: >
+      Whitelist of permitted client certificate Common Names. Each entry is a DataWeave
+      expression — wrap plain strings in quotes (e.g. "partner.example.com"). The policy
+      rejects any request whose certificate CN is not in this list.
+    type: expression
+    optional: false
+    sensitive: false
+    allowMultiple: true
+
+  # --- string: the header that carries the Subject DN ---
+  # CloudHub 2.0 Private Space forwards the Subject DN in this header when mTLS
+  # terminates at the load balancer. Verify the exact name in your Private Space
+  # settings — see notes in README. Common alternatives:
+  #   X-SSL-Client-Cert-Subject-DN  (Anypoint DLB / Private Space default)
+  #   X-Forwarded-Client-Cert       (Envoy / Istio sidecars)
+  #   SSL_CLIENT_S_DN               (Apache mod_ssl style)
+  - propertyName: certSubjectHeader
+    name: Certificate Subject DN Header
+    description: >
+      Name of the HTTP header containing the client certificate Subject Distinguished Name,
+      as forwarded by the Private Space load balancer. Header lookup is case-insensitive.
+    type: string
+    optional: true
+    sensitive: false
+    defaultValue: X-SSL-Client-Cert-Subject-DN
+
+  # --- boolean: fail-closed vs fail-open when the header is missing entirely ---
+  - propertyName: rejectIfHeaderMissing
+    name: Reject If Header Missing
+    description: >
+      When enabled (default), the policy returns 403 if the certificate Subject DN header
+      is not present on the request. Disable only in non-production environments where
+      you want the policy to be a no-op for requests that did not go through mTLS.
+    type: boolean
+    optional: true
+    defaultValue: true
+
+  # --- int: HTTP status code returned on rejection ---
+  - propertyName: rejectStatusCode
+    name: Rejection Status Code
+    description: HTTP status code returned when the CN check fails.
+    type: int
+    minimumValue: 400
+    maximumValue: 599
+    optional: true
+    defaultValue: 403
+
+  # --- string: body of the rejection response ---
+  - propertyName: rejectMessage
+    name: Rejection Message
+    description: Response body returned when the CN check fails.
+    type: string
+    optional: true
+    sensitive: false
+    defaultValue: "Access denied: certificate common name not authorized."

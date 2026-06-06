@@ -1,0 +1,5 @@
+{
+  "name": "header-check-policy",
+  "minMuleVersion": "4.3.0",
+  "supportedJavaVersions": ["8", "11", "17"]
+}

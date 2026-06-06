@@ -1,0 +1,63 @@
+id: custom-response-policy
+name: Custom Response Policy
+description: Modifies the payload and/or the status code when some condition is met.
+category: Custom
+type: custom
+resourceLevelSupported: true
+encryptionSupported: false
+standalone: true
+requiredCharacteristics: []
+providedCharacteristics: []
+configuration:
+  - propertyName: evaluateInRequest
+    name: Evaluate in the request
+    description: If the condition should be evaluated in the request.
+    type: boolean
+    optional: true
+    defaultValue: false
+  - propertyName: requestCondition
+    name: Request Condition
+    description: DataWeave expression evaluated to determine if the request should be modified.
+    type: expression
+    optional: true
+    sensitive: false
+    allowMultiple: false
+    dependsOnKey: evaluateInRequest
+    dependsOnValue: true
+  - propertyName: evaluateInResponse
+    name: Evaluate in the response
+    description: If the condition should be evaluated in the response.
+    type: boolean
+    optional: true
+    defaultValue: false
+  - propertyName: responseCondition
+    name: Response Condition
+    description: DataWeave expression evaluated to determine if the response should be modified.
+    type: expression
+    optional: true
+    sensitive: false
+    allowMultiple: false
+    dependsOnKey: evaluateInResponse
+    dependsOnValue: true
+  - propertyName: mergeBothConditions
+    name: Merge both conditions
+    description: Require both request and response conditions to be met (AND logic). When unchecked, either condition triggers the modification (OR logic).
+    type: boolean
+    optional: true
+    defaultValue: false
+  - propertyName: statusCode
+    name: Status Code
+    type: int
+    minimumValue: 0
+    maximumValue: 999
+    description: HTTP status code to return when the condition is met.
+    optional: true
+    sensitive: false
+    allowMultiple: false
+  - propertyName: payload
+    name: Payload
+    type: expression
+    description: Expression that sets the response body when the condition is met.
+    optional: true
+    sensitive: false
+    allowMultiple: false

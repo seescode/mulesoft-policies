@@ -1,0 +1,17 @@
+#%Policy Definition 0.1
+id: custom-response-policy3
+name: Custom Response Policy 3
+description: Modifies the payload and/or the status code when some condition is met.
+category: Custom
+type: custom
+resourceLevelSupported: true
+encryptionSupported: false
+standalone: true
+providedCharacteristics: []
+requiredCharacteristics: []
+configuration: []
+interfaceScope:
+  - api
+  - resource
+interfaceTransformation: []
+violationCategory: others

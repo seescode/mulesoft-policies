@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xmlns:http-policy="http://www.mulesoft.org/schema/mule/http-policy"
+      xmlns:http-transform="http://www.mulesoft.org/schema/mule/http-policy-transform"
+      xsi:schemaLocation="
+        http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+        http://www.mulesoft.org/schema/mule/http-policy http://www.mulesoft.org/schema/mule/http-policy/current/mule-http-policy.xsd
+        http://www.mulesoft.org/schema/mule/http-policy-transform http://www.mulesoft.org/schema/mule/http-policy-transform/current/mule-http-policy-transform.xsd">
+
+    <http-policy:proxy name="{{policyId}}">
+        <http-policy:source propagateMessageTransformations="true">
+
+            <set-variable variableName="allowedCNs"
+                value="#[[ {{#each allowedCommonNames}}{{{this}}}{{#unless @last}}, {{/unless}}{{/each}} ]]" />
+
+            <set-variable variableName="clientCN"
+                value="#[
+                    attributes.headers['common-name'] default ''
+                ]" />
+
+            <choice>
+                <when expression="#[
+                    vars.allowedCNs contains vars.clientCN
+                ]">
+                    <http-policy:execute-next/>
+                </when>
+                <otherwise>
+                    <http-transform:set-response statusCode="400">
+                        <http-transform:body>Failed</http-transform:body>
+                        <http-transform:headers>#[{'Content-Type': 'text/plain'}]</http-transform:headers>
+                    </http-transform:set-response>
+                </otherwise>
+            </choice>
+
+        </http-policy:source>
+    </http-policy:proxy>
+
+</mule>

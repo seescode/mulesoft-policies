@@ -1,0 +1,5 @@
+{
+  "name": "custom-response-policy3",
+  "minMuleVersion": "4.3.0",
+  "supportedJavaVersions": ["8", "11", "17"]
+}

@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xmlns:http-policy="http://www.mulesoft.org/schema/mule/http-policy"
+      xmlns:http-transform="http://www.mulesoft.org/schema/mule/http-policy-transform"
+      xsi:schemaLocation="
+        http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+        http://www.mulesoft.org/schema/mule/http-policy http://www.mulesoft.org/schema/mule/http-policy/current/mule-http-policy.xsd
+        http://www.mulesoft.org/schema/mule/http-policy-transform http://www.mulesoft.org/schema/mule/http-policy-transform/current/mule-http-policy-transform.xsd">
+
+    <http-policy:proxy name="{{policyId}}">
+        <http-policy:source propagateMessageTransformations="true">
+
+            <!--
+                BUILD WHITELIST ARRAY
+                Handlebars renders the multi-value allowedCommonNames expression property
+                into a DataWeave array literal at policy-application time.
+
+                If the admin enters:
+                  "partner1.example.com"
+                  "partner2.example.com"
+
+                This set-variable compiles to:
+                  value="#[[ "partner1.example.com", "partner2.example.com" ]]"
+
+                Each entry is a full DataWeave expression so you can also reference
+                config properties:  p('allowed.cn.partner1')
+            -->
+            <set-variable variableName="allowedCNs"
+                value="#[[ {{#each allowedCommonNames}}{{{this}}}{{#unless @last}}, {{/unless}}{{/each}} ]]" />
+
+            <!--
+                STORE REJECTION BODY
+                Kept in a variable so the string from the policy config is never embedded
+                directly inside a DataWeave expression (avoids escaping issues).
+            -->
+            <set-variable variableName="rejectBody" value="{{{rejectMessage}}}" />
+
+            <!--
+                READ SUBJECT DN HEADER
+                The Private Space load balancer forwards the client certificate Subject DN
+                in the header configured by certSubjectHeader (default: X-SSL-Client-Cert-Subject-DN).
+                Mule 4 header maps are case-insensitive so the casing of the configured
+                name does not matter at runtime.
+
+                Example Subject DN value:
+                  "CN=partner.example.com, OU=Engineering, O=Acme Corp, C=US"
+            -->
+            <set-variable variableName="subjectDN"
+                value="#[attributes.headers['{{{certSubjectHeader}}}'] default '']" />
+
+            <!--
+                EXTRACT CN FROM SUBJECT DN
+                The regex /(?:^|,)\s*CN=([^,]+)/ matches "CN=<value>" anywhere in the DN,
+                preceded by the start of the string or a comma, with optional surrounding
+                whitespace stripped by trim.
+
+                scan returns [[fullMatch, captureGroup1], ...] so matches[0][1] is the CN.
+
+                Limitation: DNs with escaped commas inside the CN value (rare in practice)
+                will be truncated at the escape sequence.
+            -->
+            <set-variable variableName="clientCN"
+                value="#[
+                    do {
+                        var matches = (vars.subjectDN scan /(?:^|,)\s*CN=([^,]+)/)
+                        ---
+                        if (sizeOf(matches) > 0) (matches[0][1]) trim else null
+                    }
+                ]" />
+
+            <!--
+                VALIDATE CN AGAINST WHITELIST
+                Three failure paths:
+                  1. Subject DN header was not present (vars.subjectDN is empty string, clientCN is null)
+                     and rejectIfHeaderMissing is true  → 403
+                  2. Header present but CN could not be parsed from the Subject DN  → 403
+                  3. CN parsed but not in the whitelist  → 403
+            -->
+            <choice>
+                <when expression="#[
+                    vars.clientCN != null
+                    and (vars.allowedCNs contains vars.clientCN)
+                ]">
+                    <http-policy:execute-next/>
+                </when>
+
+                {{#if rejectIfHeaderMissing}}
+                <!--
+                    Fail-closed path: reject when the header is missing.
+                    This is the safe default for production — ensures that traffic that
+                    bypassed the Private Space load balancer (and therefore has no cert
+                    header) is rejected rather than silently allowed.
+                -->
+                <otherwise>
+                    <http-transform:set-response statusCode="{{rejectStatusCode}}">
+                        <http-transform:body>#[vars.rejectBody]</http-transform:body>
+                        <http-transform:headers>#[{'Content-Type': 'text/plain'}]</http-transform:headers>
+                    </http-transform:set-response>
+                </otherwise>
+                {{else}}
+                <!--
+                    Fail-open path: only reject when the header IS present but the CN
+                    does not match. Requests with no cert header pass through unchecked.
+                    Use only in non-production / debugging scenarios.
+                -->
+                <when expression="#[
+                    vars.subjectDN != ''
+                    and (vars.clientCN == null or not (vars.allowedCNs contains vars.clientCN))
+                ]">
+                    <http-transform:set-response statusCode="{{rejectStatusCode}}">
+                        <http-transform:body>#[vars.rejectBody]</http-transform:body>
+                        <http-transform:headers>#[{'Content-Type': 'text/plain'}]</http-transform:headers>
+                    </http-transform:set-response>
+                </when>
+                <otherwise>
+                    <http-policy:execute-next/>
+                </otherwise>
+                {{/if}}
+
+            </choice>
+
+        </http-policy:source>
+    </http-policy:proxy>
+
+</mule>
